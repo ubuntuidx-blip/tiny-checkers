@@ -16,12 +16,13 @@ for i in range(32):
 E=[[-v for v in KB],[-v for v in VW],[0]*32,VB,KB]
 Z=[[(p*32+i+1)*11400714819323198485&((1<<64)-1) for i in range(32)] for p in range(5)]
 HH=[[0]*32 for _ in range(32)]
-B=[0]*32;H=0;TT={};N=0;BUD=60000
+B=[0]*32;H=0;TT={};N=0;BUD=24000;EVS=0;MC=0
 class Ab(Exception):pass
+def DS(p):return (0,1,2,3) if abs(p)==2 else ((0,1) if p>0 else (2,3))
 def caps(s):
  R=[]
  def dfs(i,p,path,cp):
-  ds=(0,1,2,3) if abs(p)==2 else ((0,1) if p>0 else (2,3));mv=False
+  ds=DS(p);mv=False
   for d in ds:
    m,l=JM[i][d]
    if m>=0 and l>=0 and B[m]*s<0 and B[l]==0:
@@ -37,29 +38,27 @@ def quiets(s):
  R=[]
  for i,p in enumerate(B):
   if p*s>0:
-   for d in ((0,1,2,3) if abs(p)==2 else ((0,1) if p>0 else (2,3))):
+   for d in DS(p):
     j=ST[i][d]
     if j>=0 and B[j]==0:R.append(((i,j),()))
  return R
 def make(mv):
- global H
- path,cp=mv;p=B[path[0]];H^=Z[p+2][path[0]];B[path[0]]=0
- for c,q in cp:H^=Z[q+2][c];B[c]=0
+ global H,EVS
+ path,cp=mv;p=B[path[0]];H^=Z[p+2][path[0]];B[path[0]]=0;EVS-=E[p+2][path[0]]
+ for c,q in cp:H^=Z[q+2][c];B[c]=0;EVS-=E[q+2][c]
  np=p
  if abs(p)==1 and path[-1]//4==(7 if p>0 else 0):np=p*2
- B[path[-1]]=np;H^=Z[np+2][path[-1]];return p
+ B[path[-1]]=np;H^=Z[np+2][path[-1]];EVS+=E[np+2][path[-1]];return p
 def unmake(mv,p):
- global H
- path,cp=mv;np=B[path[-1]];H^=Z[np+2][path[-1]];B[path[-1]]=0
- for c,q in cp:B[c]=q;H^=Z[q+2][c]
- B[path[0]]=p;H^=Z[p+2][path[0]]
-def ev():
- return sum(E[p+2][i] for i,p in enumerate(B) if p)
+ global H,EVS
+ path,cp=mv;np=B[path[-1]];H^=Z[np+2][path[-1]];B[path[-1]]=0;EVS-=E[np+2][path[-1]]
+ for c,q in cp:B[c]=q;H^=Z[q+2][c];EVS+=E[q+2][c]
+ B[path[0]]=p;H^=Z[p+2][path[0]];EVS+=E[p+2][path[0]]
 def qs(a,b,s):
  global N
  N+=1
  if N>BUD:raise Ab
- st=s*ev()
+ st=s*EVS
  if st>=b:return b
  if st>a:a=st
  ms=caps(s)
@@ -98,34 +97,33 @@ def ab(d,a,b,s):
  else:TT[(H,s)]=(d,v,2,bm)
  return v
 def choose(s):
- global N,H
+ global N,H,EVS,BUD,MC
+ MC+=1;BUD=24000 if MC<900 else 10000
  ms=caps(s) or quiets(s)
  if len(ms)==1:return ms[0]
  if not ms:return None
  ms.sort(key=lambda m:-len(m[1]));N=0;best=ms[0]
- if len(TT)>300000:TT.clear()
- sb=B[:];sh=H
+ if len(TT)>3e5:TT.clear()
+ sb=B[:];sh=H;se=EVS
  for d in range(1,17):
   try:
    v=ab(d,-10**9,10**9,s);e=TT.get((H,s))
    if e and e[3]:best=e[3]
    if abs(v)>90000:break
   except Ab:
-   B[:]=sb;H=sh;break
+   B[:]=sb;H=sh;EVS=se;break
  return best
 def post(p,body):
  r=urllib.request.Request(U+p,data=json.dumps(body).encode(),headers={"content-type":"application/json"})
- try:
-  with urllib.request.urlopen(r) as x:return json.load(x)
- except Exception:sys.exit(p)
+ with urllib.request.urlopen(r) as x:return json.load(x)
 M={'.':0,'b':1,'B':2,'w':-1,'W':-2}
 def parse(pos):
- global H
+ global H,EVS
  f=pos.split()
  for i,c in enumerate(f[0]):B[i]=M[c]
- H=0
+ H=0;EVS=0
  for i,p in enumerate(B):
-  if p:H^=Z[p+2][i]
+  if p:H^=Z[p+2][i];EVS+=E[p+2][i]
  return 1 if f[1]=='b' else -1
 while True:
  g=post("/game",{})
@@ -134,4 +132,3 @@ while True:
   s=parse(g["position"]);mv=choose(s)
   if mv is None:g=post("/resign",{"game":g["game"]})
   else:g=post("/move",{"game":g["game"],"move":"".join(NM[i] for i in mv[0])})
- print("game",g["game"],g.get("outcome"),file=sys.stderr)
