@@ -83,8 +83,8 @@ def ab(d,a,b,s):
   if e[2]==2 and e[1]<=a:return e[1]
  ms=caps(s) or quiets(s)
  if not ms:return -100000-d
- if e and e[3] in ms:ms.remove(e[3]);ms.insert(0,e[3])
  ms.sort(key=lambda m:(-len(m[1]),-HH[m[0][0]][m[0][-1]]))
+ if e and e[3] in ms:ms.remove(e[3]);ms.insert(0,e[3])
  ao=a;bm=None;v=-10**9
  for m in ms:
   p=make(m);v2=-ab(d-1,-b,-a,-s);unmake(m,p)
@@ -102,7 +102,7 @@ def choose(s):
  ms=caps(s) or quiets(s)
  if len(ms)==1:return ms[0]
  if not ms:return None
- ms.sort(key=lambda m:-len(m[1]));N=0;best=ms[0]
+ N=0;best=ms[0]
  if len(TT)>3e5:TT.clear()
  sb=B[:];sh=H;se=EVS
  for d in range(1,17):
